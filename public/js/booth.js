@@ -1,6 +1,6 @@
-import { buildPdfFromJpeg, buildMultiPagePdfFromJpegs } from "./pdf.js?v=20261228";
-import { getFilterPreset, applyVelviaGrade } from "./filters.js?v=20261228";
-import { POSTER_BACKGROUNDS, POSTER_COLORS, renderPosterCanvas } from "./poster.js?v=20261228";
+import { buildPdfFromJpeg, buildMultiPagePdfFromJpegs } from "./pdf.js?v=20261228b";
+import { getFilterPreset, applyVelviaGrade } from "./filters.js?v=20261228b";
+import { POSTER_BACKGROUNDS, POSTER_COLORS, renderPosterCanvas } from "./poster.js?v=20261228b";
 
 const TIMER_OPTIONS = [3, 5, 10, 0];
 const MAX_STACK = 3;
@@ -528,10 +528,12 @@ async function renderPosterView(forExport = false) {
     state.posterShowLogo ? ensureLogoLoaded() : Promise.resolve(null),
     state.posterBgMode === "image" ? ensurePosterBgLoaded(state.posterBgId) : Promise.resolve(null),
   ]);
+  const activeBg = POSTER_BACKGROUNDS.find((b) => b.id === state.posterBgId);
   renderPosterCanvas(target, strips, {
     bgMode: state.posterBgMode,
     bgColor: state.posterColor,
     bgImage: bgImg,
+    darkBg: Boolean(activeBg?.darkHeader),
     showLogo: state.posterShowLogo,
     logoImage: logoImg,
   });

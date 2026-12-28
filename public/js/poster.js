@@ -8,8 +8,8 @@ export const POSTER_WIDTH = 1080;
 export const POSTER_HEIGHT = 1920;
 
 export const POSTER_BACKGROUNDS = [
-  { id: "bg-1", label: "Denim Bow", url: "/backgrounds/1.png" },
-  { id: "bg-2", label: "Pink Coquette", url: "/backgrounds/2.png" },
+  { id: "bg-1", label: "Denim Bow", url: "/backgrounds/1.png?v=2", darkHeader: true },
+  { id: "bg-2", label: "Pink Coquette", url: "/backgrounds/2.png?v=2", darkHeader: false },
 ];
 
 export const POSTER_COLORS = [
@@ -86,7 +86,14 @@ function isDarkHex(hex) {
  * @param {HTMLImageElement|null} opts.logoImage
  */
 export function renderPosterCanvas(targetCanvas, stripCanvases, opts) {
-  const { bgMode = "color", bgColor = "#EDE3C8", bgImage = null, showLogo = true, logoImage = null } = opts;
+  const {
+    bgMode = "color",
+    bgColor = "#EDE3C8",
+    bgImage = null,
+    darkBg = false,
+    showLogo = true,
+    logoImage = null,
+  } = opts;
 
   targetCanvas.width = POSTER_WIDTH;
   targetCanvas.height = POSTER_HEIGHT;
@@ -129,8 +136,9 @@ export function renderPosterCanvas(targetCanvas, stripCanvases, opts) {
     const lx = (POSTER_WIDTH - logoW) / 2;
     const ly = 112;
 
-    if (bgMode === "color" && isDarkHex(bgColor)) {
-      // Soft cream pill behind burgundy logo so it stays crisp on dark backgrounds
+    const needsPill = bgMode === "color" ? isDarkHex(bgColor) : Boolean(darkBg);
+    if (needsPill) {
+      // Soft cream pill behind burgundy logo so it stays crisp on dark backgrounds/denim
       const padX = 34;
       const padY = 18;
       ctx.save();
