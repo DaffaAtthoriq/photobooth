@@ -1,0 +1,14 @@
+name = "picute-photobooth"
+compatibility_date = "2026-12-28"
+pages_build_output_dir = "public"
+
+# These bindings refer to account-specific resources. Replace IDs for another account.
+[[d1_databases]]
+binding = "DB"
+database_name = "picute"
+database_id = "b7d46c8c-fab7-4f25-99fa-a888fade32ee"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "STRIP_IMAGES"
+id = "a90dff4d44954a52b22ea426bc6fb14d"

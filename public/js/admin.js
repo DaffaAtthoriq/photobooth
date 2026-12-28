@@ -1,3 +1,5 @@
+import { processStripFile } from "./strip-processor.js";
+
 const state = {
   categories: [],
   strips: [],
@@ -238,13 +240,24 @@ els.uploadForm.addEventListener("submit", async (e) => {
   els.btnUploadSubmit.textContent = "Memproses & mendeteksi lubang foto...";
 
   try {
+    const processed = await processStripFile(
+      state.selectedFile,
+      els.stripLayout.value,
+      els.punchWhite.checked
+    );
     const fd = new FormData();
     fd.append("name", els.stripName.value.trim());
     fd.append("category_id", els.stripCategory.value);
     fd.append("layout_type", els.stripLayout.value);
     fd.append("punch_white", els.punchWhite.checked ? "true" : "false");
-    fd.append("file", state.selectedFile);
+    fd.append("width", String(processed.width));
+    fd.append("height", String(processed.height));
+    fd.append("slots_json", JSON.stringify(processed.slots));
+    fd.append("resolved_layout", processed.resolvedLayout);
+    fd.append("was_punched", processed.wasPunched ? "true" : "false");
+    fd.append("file", processed.blob, `${state.selectedFile.name.replace(/\.[^.]+$/, "") || "strip"}.png`);
 
+    els.btnUploadSubmit.textContent = "Menyimpan strip...";
     const res = await fetch("/api/admin/strips", { method: "POST", body: fd });
     const data = await res.json();
     if (!res.ok) {
