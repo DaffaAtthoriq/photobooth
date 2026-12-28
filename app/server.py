@@ -216,6 +216,21 @@ def serve_cetak():
     return FileResponse(PUBLIC_DIR / "cetak.html")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def serve_favicon_ico():
+    return FileResponse(PUBLIC_DIR / "favicon.ico", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/favicon-32x32.png", include_in_schema=False)
+def serve_favicon_32():
+    return FileResponse(PUBLIC_DIR / "favicon-32x32.png", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/apple-touch-icon.png", include_in_schema=False)
+def serve_apple_touch_icon():
+    return FileResponse(PUBLIC_DIR / "apple-touch-icon.png", headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/logo/{filename}", include_in_schema=False)
 def serve_logo(filename: str):
     safe_name = Path(filename).name
