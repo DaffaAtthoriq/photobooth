@@ -1,7 +1,9 @@
-import { buildPdfFromJpeg } from "./pdf.js";
-import { getFilterPreset, applyVelviaGrade } from "./filters.js";
+import { buildPdfFromJpeg, buildMultiPagePdfFromJpegs } from "./pdf.js?v=20261228";
+import { getFilterPreset, applyVelviaGrade } from "./filters.js?v=20261228";
+import { POSTER_BACKGROUNDS, POSTER_COLORS, renderPosterCanvas } from "./poster.js?v=20261228";
 
 const TIMER_OPTIONS = [3, 5, 10, 0];
+const MAX_STACK = 3;
 
 const state = {
   categories: [],
@@ -23,6 +25,15 @@ const state = {
   stream: null,
   isCapturing: false,
   audioCtx: null,
+  // Stack (up to 3 strips) & Poster / Background mode
+  previewMode: "strip", // "strip" | "poster"
+  stripStack: [], // Array<{ id, name, canvas, thumbUrl }>
+  posterBgMode: "image", // "image" | "color"
+  posterBgId: POSTER_BACKGROUNDS[0].id,
+  posterColor: "#EDE3C8",
+  posterShowLogo: true,
+  posterBgCache: new Map(),
+  logoImg: null,
 };
 
 const els = {
@@ -58,8 +69,22 @@ const els = {
   stripCountBadge: document.getElementById("stripCountBadge"),
   activeStripTitle: document.getElementById("activeStripTitle"),
   activeStripLayout: document.getElementById("activeStripLayout"),
+  tabStripMode: document.getElementById("tabStripMode"),
+  tabPosterMode: document.getElementById("tabPosterMode"),
   stripCanvas: document.getElementById("stripCanvas"),
+  posterCanvas: document.getElementById("posterCanvas"),
+  slotControlsWrap: document.getElementById("slotControlsWrap"),
   slotControls: document.getElementById("slotControls"),
+  posterControlsWrap: document.getElementById("posterControlsWrap"),
+  posterBgList: document.getElementById("posterBgList"),
+  posterColorList: document.getElementById("posterColorList"),
+  posterShowLogo: document.getElementById("posterShowLogo"),
+  stackCount: document.getElementById("stackCount"),
+  btnAddToStack: document.getElementById("btnAddToStack"),
+  stackList: document.getElementById("stackList"),
+  stackExportActions: document.getElementById("stackExportActions"),
+  btnDownloadStackJpeg: document.getElementById("btnDownloadStackJpeg"),
+  btnDownloadStackPdf: document.getElementById("btnDownloadStackPdf"),
   btnDownloadJpeg: document.getElementById("btnDownloadJpeg"),
   btnDownloadPdf: document.getElementById("btnDownloadPdf"),
   exportHint: document.getElementById("exportHint"),
@@ -456,7 +481,174 @@ function renderStripCanvas(forExport = false) {
     ctx.drawImage(state.overlayImg, 0, 0, canvas.width, canvas.height);
   }
 
+  if (!forExport && state.previewMode === "poster") {
+    renderPosterView();
+  }
+
   return canvas;
+}
+
+// --- Stack & Poster / Background Studio ---
+
+async function ensureLogoLoaded() {
+  if (state.logoImg) return state.logoImg;
+  try {
+    state.logoImg = await loadImage("/logo/picute_panjang.png");
+  } catch {
+    state.logoImg = null;
+  }
+  return state.logoImg;
+}
+
+async function ensurePosterBgLoaded(bgId) {
+  const bg = POSTER_BACKGROUNDS.find((b) => b.id === bgId);
+  if (!bg) return null;
+  if (state.posterBgCache.has(bg.id)) return state.posterBgCache.get(bg.id);
+  try {
+    const img = await loadImage(bg.url);
+    state.posterBgCache.set(bg.id, img);
+    return img;
+  } catch {
+    return null;
+  }
+}
+
+function getStripsForPoster(forExport = false) {
+  if (state.stripStack.length > 0) {
+    return state.stripStack.map((item) => item.canvas);
+  }
+  const single = forExport ? renderStripCanvas(true) : els.stripCanvas;
+  return single ? [single] : [];
+}
+
+async function renderPosterView(forExport = false) {
+  const target = forExport ? document.createElement("canvas") : els.posterCanvas;
+  const strips = getStripsForPoster(forExport);
+  const [logoImg, bgImg] = await Promise.all([
+    state.posterShowLogo ? ensureLogoLoaded() : Promise.resolve(null),
+    state.posterBgMode === "image" ? ensurePosterBgLoaded(state.posterBgId) : Promise.resolve(null),
+  ]);
+  renderPosterCanvas(target, strips, {
+    bgMode: state.posterBgMode,
+    bgColor: state.posterColor,
+    bgImage: bgImg,
+    showLogo: state.posterShowLogo,
+    logoImage: logoImg,
+  });
+  return target;
+}
+
+function renderPosterControls() {
+  els.posterBgList.innerHTML = POSTER_BACKGROUNDS.map((bg) => {
+    const active = state.posterBgMode === "image" && state.posterBgId === bg.id;
+    return `
+      <button type="button" class="poster-bg-btn ${active ? "active" : ""}" data-poster-bg="${bg.id}">
+        <img src="${bg.url}" alt="${escapeHtml(bg.label)}" loading="lazy" />
+        <span>${escapeHtml(bg.label)}</span>
+      </button>
+    `;
+  }).join("");
+
+  const swatches = POSTER_COLORS.map((c) => {
+    const active =
+      state.posterBgMode === "color" &&
+      state.posterColor.toLowerCase() === c.hex.toLowerCase();
+    return `<button type="button" class="color-swatch ${active ? "active" : ""}" data-poster-color="${c.hex}" style="background:${c.hex};" title="${escapeHtml(c.label)}" aria-label="${escapeHtml(c.label)}"></button>`;
+  }).join("");
+
+  const isCustomColor =
+    state.posterBgMode === "color" &&
+    !POSTER_COLORS.some((c) => c.hex.toLowerCase() === state.posterColor.toLowerCase());
+
+  els.posterColorList.innerHTML = `
+    ${swatches}
+    <label class="color-picker-wrap ${isCustomColor ? "active" : ""}" title="Pilih warna bebas">
+      <input type="color" id="posterColorInput" value="${escapeHtml(state.posterColor)}" aria-label="Pilih warna bebas" />
+    </label>
+  `;
+}
+
+function renderStackUI() {
+  const count = state.stripStack.length;
+  els.stackCount.textContent = String(count);
+
+  const filledCount = state.capturedPhotos.filter(Boolean).length;
+  els.btnAddToStack.disabled = filledCount === 0 || count >= MAX_STACK || state.isCapturing;
+  els.btnAddToStack.textContent = count >= MAX_STACK ? "Stack Penuh (3/3)" : "+ Tambah ke Stack";
+
+  if (count === 0) {
+    els.stackList.innerHTML =
+      '<p class="stack-empty">Simpan hingga 3 strip untuk diunduh sekaligus atau disusun miring di mode Background.</p>';
+  } else {
+    els.stackList.innerHTML = state.stripStack
+      .map(
+        (item, idx) => `
+          <div class="stack-card">
+            <button type="button" class="stack-remove" data-remove-stack="${item.id}" aria-label="Hapus strip ${idx + 1}">&times;</button>
+            <img src="${item.thumbUrl}" alt="${escapeHtml(item.name)}" />
+            <span class="stack-card-label">#${idx + 1} ${escapeHtml(item.name)}</span>
+          </div>
+        `
+      )
+      .join("");
+  }
+
+  const showBulkStack = state.previewMode === "strip" && count >= 2;
+  els.stackExportActions.classList.toggle("hidden", !showBulkStack);
+  if (showBulkStack) {
+    els.btnDownloadStackJpeg.textContent = `Download ${count} Stack JPEG`;
+    els.btnDownloadStackPdf.textContent = `Download ${count} Stack PDF`;
+  }
+}
+
+function setPreviewMode(mode) {
+  state.previewMode = mode;
+  const isPoster = mode === "poster";
+
+  els.tabStripMode.classList.toggle("active", !isPoster);
+  els.tabStripMode.setAttribute("aria-selected", String(!isPoster));
+  els.tabPosterMode.classList.toggle("active", isPoster);
+  els.tabPosterMode.setAttribute("aria-selected", String(isPoster));
+
+  els.stripCanvas.classList.toggle("hidden", isPoster);
+  els.posterCanvas.classList.toggle("hidden", !isPoster);
+  els.slotControlsWrap.classList.toggle("hidden", isPoster);
+  els.posterControlsWrap.classList.toggle("hidden", !isPoster);
+
+  if (isPoster) {
+    renderPosterControls();
+    renderPosterView();
+  } else {
+    renderStripCanvas();
+  }
+  updateButtonsAndSlots();
+}
+
+function handleAddToStack() {
+  if (state.stripStack.length >= MAX_STACK) {
+    showToast("Stack maksimal 3 strip.", true);
+    return;
+  }
+  const filledCount = state.capturedPhotos.filter(Boolean).length;
+  if (filledCount === 0) {
+    showToast("Ambil foto dulu sebelum menambah ke stack.", true);
+    return;
+  }
+  const frozen = renderStripCanvas(true);
+  if (!frozen) return;
+  const thumbUrl = frozen.toDataURL("image/jpeg", 0.7);
+  state.stripStack.push({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    name: state.activeStrip?.name || "Strip",
+    canvas: frozen,
+    thumbUrl,
+  });
+  renderStackUI();
+  updateButtonsAndSlots();
+  if (state.previewMode === "poster") {
+    renderPosterView();
+  }
+  showToast(`Strip disimpan ke Stack (${state.stripStack.length}/${MAX_STACK})`);
 }
 
 // --- Capture Flow ---
@@ -618,16 +810,31 @@ function updateButtonsAndSlots() {
     filledCount === total ? `Foto Ulang (${total} Pose)` : `Mulai Foto (${total} Pose)`;
   els.btnShootOne.textContent = `Jepret Slot ${state.activeSlotIndex + 1}`;
 
-  els.btnDownloadJpeg.disabled = filledCount === 0 || state.isCapturing;
-  els.btnDownloadPdf.disabled = filledCount === 0 || state.isCapturing;
+  const hasReadyOutput = filledCount > 0 || state.stripStack.length > 0;
+  els.btnDownloadJpeg.disabled = !hasReadyOutput || state.isCapturing;
+  els.btnDownloadPdf.disabled = !hasReadyOutput || state.isCapturing;
 
-  if (filledCount === 0) {
-    els.exportHint.textContent = "Ambil foto terlebih dahulu untuk mengunduh hasil photostrip.";
-  } else if (filledCount < total) {
-    els.exportHint.textContent = `${filledCount}/${total} slot terisi — kamu bisa lengkapi atau langsung download.`;
+  if (state.previewMode === "poster") {
+    const stackN = state.stripStack.length || (filledCount > 0 ? 1 : 0);
+    els.btnDownloadJpeg.textContent = "Download Poster JPEG";
+    els.btnDownloadPdf.textContent = "Download Poster PDF";
+    els.exportHint.textContent =
+      stackN === 0
+        ? "Ambil foto terlebih dahulu untuk membuat poster 1080×1920."
+        : `Poster Story 1080×1920 siap diunduh (${stackN} strip disusun).`;
   } else {
-    els.exportHint.textContent = `Semua ${total} foto siap! Kualitas cetak 300 DPI (${strip.width}×${strip.height} px).`;
+    els.btnDownloadJpeg.textContent = "Download JPEG";
+    els.btnDownloadPdf.textContent = "Download PDF";
+    if (filledCount === 0) {
+      els.exportHint.textContent = "Ambil foto terlebih dahulu untuk mengunduh hasil photostrip.";
+    } else if (filledCount < total) {
+      els.exportHint.textContent = `${filledCount}/${total} slot terisi — kamu bisa lengkapi atau langsung download.`;
+    } else {
+      els.exportHint.textContent = `Semua ${total} foto siap! Kualitas cetak 300 DPI (${strip.width}×${strip.height} px).`;
+    }
   }
+
+  renderStackUI();
 
   // Render slot picker buttons
   els.slotControls.innerHTML = Array.from({ length: total }, (_, i) => {
@@ -669,6 +876,13 @@ function canvasToJpegBlob(canvas, quality = 0.94) {
 }
 
 async function handleDownloadJpeg() {
+  if (state.previewMode === "poster") {
+    const canvas = await renderPosterView(true);
+    const blob = await canvasToJpegBlob(canvas, 0.94);
+    triggerDownload(blob, getExportFilename("poster-jpg").replace(".poster-jpg", "-story.jpg"));
+    showToast("Poster Story JPEG (1080×1920) berhasil diunduh!");
+    return;
+  }
   const canvas = renderStripCanvas(true);
   if (!canvas) return;
   const blob = await canvasToJpegBlob(canvas, 0.94);
@@ -677,6 +891,15 @@ async function handleDownloadJpeg() {
 }
 
 async function handleDownloadPdf() {
+  if (state.previewMode === "poster") {
+    const canvas = await renderPosterView(true);
+    const jpegBlob = await canvasToJpegBlob(canvas, 0.94);
+    const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+    const pdfBlob = buildPdfFromJpeg(jpegBytes, canvas.width, canvas.height, 300);
+    triggerDownload(pdfBlob, getExportFilename("poster-pdf").replace(".poster-pdf", "-story.pdf"));
+    showToast("Poster Story PDF (300 DPI) berhasil diunduh!");
+    return;
+  }
   const canvas = renderStripCanvas(true);
   if (!canvas) return;
   const jpegBlob = await canvasToJpegBlob(canvas, 0.94);
@@ -684,6 +907,33 @@ async function handleDownloadPdf() {
   const pdfBlob = buildPdfFromJpeg(jpegBytes, canvas.width, canvas.height, 300);
   triggerDownload(pdfBlob, getExportFilename("pdf"));
   showToast("Photostrip PDF (300 DPI) berhasil diunduh!");
+}
+
+async function handleDownloadStackJpeg() {
+  if (state.stripStack.length === 0) return;
+  const stamp = new Date().toISOString().slice(0, 10);
+  for (let i = 0; i < state.stripStack.length; i++) {
+    const item = state.stripStack[i];
+    const blob = await canvasToJpegBlob(item.canvas, 0.94);
+    const slug = item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    triggerDownload(blob, `picute-stack-${i + 1}-${slug}-${stamp}.jpg`);
+    await sleep(220);
+  }
+  showToast(`${state.stripStack.length} strip JPEG dari Stack berhasil diunduh!`);
+}
+
+async function handleDownloadStackPdf() {
+  if (state.stripStack.length === 0) return;
+  const pages = [];
+  for (const item of state.stripStack) {
+    const jpegBlob = await canvasToJpegBlob(item.canvas, 0.94);
+    const bytes = new Uint8Array(await jpegBlob.arrayBuffer());
+    pages.push({ bytes, width: item.canvas.width, height: item.canvas.height });
+  }
+  const pdfBlob = buildMultiPagePdfFromJpegs(pages, 300);
+  const stamp = new Date().toISOString().slice(0, 10);
+  triggerDownload(pdfBlob, `picute-stack-${pages.length}strip-${stamp}.pdf`);
+  showToast(`PDF Stack (${pages.length} halaman) berhasil diunduh!`);
 }
 
 function escapeHtml(str) {
@@ -799,8 +1049,59 @@ els.slotControls.addEventListener("click", (e) => {
   showToast(`Slot 0${state.activeSlotIndex + 1} dipilih — klik Jepret Slot atau Galeri`);
 });
 
+els.tabStripMode.addEventListener("click", () => setPreviewMode("strip"));
+els.tabPosterMode.addEventListener("click", () => setPreviewMode("poster"));
+els.btnAddToStack.addEventListener("click", handleAddToStack);
+
+els.stackList.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-remove-stack]");
+  if (!btn) return;
+  const id = btn.dataset.removeStack;
+  state.stripStack = state.stripStack.filter((item) => item.id !== id);
+  renderStackUI();
+  updateButtonsAndSlots();
+  if (state.previewMode === "poster") {
+    renderPosterView();
+  }
+  showToast("Strip dihapus dari Stack.");
+});
+
+els.posterBgList.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-poster-bg]");
+  if (!btn) return;
+  state.posterBgMode = "image";
+  state.posterBgId = btn.dataset.posterBg;
+  renderPosterControls();
+  renderPosterView();
+});
+
+els.posterColorList.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-poster-color]");
+  if (!btn) return;
+  state.posterBgMode = "color";
+  state.posterColor = btn.dataset.posterColor;
+  renderPosterControls();
+  renderPosterView();
+});
+
+els.posterColorList.addEventListener("input", (e) => {
+  if (e.target?.id !== "posterColorInput") return;
+  state.posterBgMode = "color";
+  state.posterColor = e.target.value;
+  els.posterBgList.querySelectorAll(".poster-bg-btn").forEach((b) => b.classList.remove("active"));
+  els.posterColorList.querySelectorAll(".color-swatch").forEach((b) => b.classList.remove("active"));
+  renderPosterView();
+});
+
+els.posterShowLogo.addEventListener("change", () => {
+  state.posterShowLogo = els.posterShowLogo.checked;
+  renderPosterView();
+});
+
 els.btnDownloadJpeg.addEventListener("click", handleDownloadJpeg);
 els.btnDownloadPdf.addEventListener("click", handleDownloadPdf);
+els.btnDownloadStackJpeg.addEventListener("click", handleDownloadStackJpeg);
+els.btnDownloadStackPdf.addEventListener("click", handleDownloadStackPdf);
 
 // --- Intro Splash Gimmick ---
 function dismissIntroSplash() {
@@ -812,5 +1113,6 @@ function dismissIntroSplash() {
 
 // --- Boot ---
 applyVideoStyle();
+renderPosterControls();
 fetchData();
 sleep(1600).then(dismissIntroSplash);

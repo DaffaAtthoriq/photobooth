@@ -240,6 +240,15 @@ def serve_logo(filename: str):
     return FileResponse(target, headers={"Cache-Control": "public, max-age=86400"})
 
 
+@app.get("/backgrounds/{filename}", include_in_schema=False)
+def serve_background(filename: str):
+    safe_name = Path(filename).name
+    target = BASE_DIR / "background" / safe_name
+    if not target.exists() or not target.is_file():
+        raise HTTPException(status_code=404, detail="Background not found")
+    return FileResponse(target, headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/uploads/strips/{filename}", include_in_schema=False)
 def serve_strip_file(filename: str):
     safe_name = Path(filename).name

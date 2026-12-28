@@ -30,6 +30,14 @@ def main() -> None:
         if not source.is_file():
             raise SystemExit(f"Missing seed asset: {source}")
         shutil.copyfile(source, seed_target / f"{i}.png")
+
+    bg_source = ROOT / "background"
+    bg_target = ROOT / "public" / "backgrounds"
+    bg_target.mkdir(parents=True, exist_ok=True)
+    if bg_source.is_dir():
+        for src_file in sorted(bg_source.glob("*.png")):
+            shutil.copyfile(src_file, bg_target / src_file.name)
+
     print(f"Prepared {len(REQUIRED)} logo assets in {PUBLIC_LOGO.relative_to(ROOT)}")
 
 

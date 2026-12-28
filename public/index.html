@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/styles.css" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=20261228" />
 </head>
 <body>
   <!-- Intro Loading Splash -->
@@ -167,15 +167,50 @@
             <span id="activeStripLayout" style="font-family:var(--font-sans); font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:999px; background:var(--cream); color:var(--burgundy);">3 Foto</span>
           </h2>
 
-          <div class="strip-stage">
-            <canvas id="stripCanvas" class="strip-canvas" width="900" height="2380"></canvas>
+          <!-- Preview Mode Switcher: Strip Biasa vs Background / Story -->
+          <div class="mode-tabs" role="tablist" aria-label="Mode hasil photostrip">
+            <button type="button" id="tabStripMode" class="mode-tab active" role="tab" aria-selected="true">Strip Biasa</button>
+            <button type="button" id="tabPosterMode" class="mode-tab" role="tab" aria-selected="false">Background / Story</button>
           </div>
 
-          <div style="margin-top:12px;">
+          <div class="strip-stage">
+            <canvas id="stripCanvas" class="strip-canvas" width="900" height="2380"></canvas>
+            <canvas id="posterCanvas" class="strip-canvas poster-canvas hidden" width="1080" height="1920"></canvas>
+          </div>
+
+          <!-- Slot Controls (Strip Biasa mode) -->
+          <div id="slotControlsWrap" style="margin-top:12px;">
             <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">
               Klik slot untuk ulang foto atau ganti dari galeri:
             </div>
             <div id="slotControls" class="slot-controls"></div>
+          </div>
+
+          <!-- Background & Color Picker (Story / Poster mode) -->
+          <div id="posterControlsWrap" class="poster-controls hidden">
+            <div class="poster-section-label">Background Gambar</div>
+            <div id="posterBgList" class="poster-bg-list"></div>
+
+            <div class="poster-section-label" style="margin-top:10px;">Warna Bebas</div>
+            <div id="posterColorList" class="poster-color-list"></div>
+
+            <label class="poster-logo-toggle">
+              <input type="checkbox" id="posterShowLogo" checked />
+              <span>Tampilkan logo Picute di atas</span>
+            </label>
+          </div>
+
+          <!-- Stack Strip Bar (up to 3 strips) -->
+          <div class="stack-box">
+            <div class="stack-header">
+              <span class="stack-title">Stack Strip (<span id="stackCount">0</span>/3)</span>
+              <button type="button" id="btnAddToStack" class="btn btn-outline btn-sm" disabled>
+                + Tambah ke Stack
+              </button>
+            </div>
+            <div id="stackList" class="stack-list">
+              <p class="stack-empty">Simpan hingga 3 strip untuk diunduh sekaligus atau disusun miring di mode Background.</p>
+            </div>
           </div>
 
           <div class="export-actions" style="margin-top:14px;">
@@ -186,6 +221,17 @@
               Download PDF
             </button>
           </div>
+
+          <!-- Extra Bulk Stack Download (shown when Stack has >= 2 strips in Strip Biasa mode) -->
+          <div id="stackExportActions" class="export-actions hidden" style="margin-top:8px;">
+            <button type="button" id="btnDownloadStackJpeg" class="btn btn-outline btn-sm">
+              Download Stack JPEG
+            </button>
+            <button type="button" id="btnDownloadStackPdf" class="btn btn-outline btn-sm">
+              Download Stack PDF
+            </button>
+          </div>
+
           <a href="/cetak" class="btn btn-outline btn-print-strip">
             Cetak Strip Fisik
           </a>
@@ -200,6 +246,6 @@
   <div id="softFlashOverlay" class="soft-flash-overlay" aria-hidden="true"></div>
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="/static/js/booth.js"></script>
+  <script type="module" src="/static/js/booth.js?v=20261228"></script>
 </body>
 </html>
