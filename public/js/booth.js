@@ -756,10 +756,10 @@ function dismissIntroSplash() {
   const splash = document.getElementById("introSplash");
   if (!splash) return;
   splash.classList.add("fade-out");
-  setTimeout(() => splash.classList.add("hidden"), 480);
+  setTimeout(() => splash.classList.add("hidden"), 320);
 }
 
 // --- Boot ---
 applyVideoStyle();
-const minSplash = sleep(2500);
-Promise.all([fetchData(), minSplash]).finally(dismissIntroSplash);
+fetchData();
+sleep(1600).then(dismissIntroSplash);
