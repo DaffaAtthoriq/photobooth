@@ -91,6 +91,18 @@
             </div>
           </div>
 
+          <div id="filterPanel" class="filter-panel hidden" aria-label="Pilihan filter">
+            <div class="filter-row" id="filterRow">
+              <button type="button" class="tool-chip active" data-filter="bright">Studio Bright</button>
+              <button type="button" class="tool-chip" data-filter="velvia">Velvia Slide</button>
+              <button type="button" class="tool-chip" data-filter="none">Original</button>
+              <button type="button" class="tool-chip" data-filter="warm">Warm Cream</button>
+              <button type="button" class="tool-chip" data-filter="vintage">Vintage Film</button>
+              <button type="button" class="tool-chip" data-filter="bw">B&amp;W Classic</button>
+              <button type="button" class="tool-chip" data-filter="rosy">Rosy Soft</button>
+            </div>
+          </div>
+
           <div class="viewfinder-wrap" id="viewfinderWrap">
             <video id="video" class="viewfinder-video mirrored" autoplay playsinline muted></video>
             <div id="liveVignette" class="live-vignette"></div>
@@ -117,24 +129,17 @@
               <button type="button" id="btnShootAll" class="btn btn-burgundy btn-lg">
                 Mulai Foto (3 Pose)
               </button>
-              <button type="button" id="btnShootOne" class="btn btn-outline">
-                Jepret Slot 1
-              </button>
-            </div>
-            <button type="button" id="btnReset" class="tool-chip" title="Hapus semua foto & ulang">
-              Ulang Semua
-            </button>
-          </div>
-
-          <div id="filterPanel" class="filter-panel hidden" aria-label="Pilihan filter">
-            <div class="filter-row" id="filterRow">
-              <button type="button" class="tool-chip active" data-filter="bright">Studio Bright</button>
-              <button type="button" class="tool-chip" data-filter="velvia">Velvia Slide</button>
-              <button type="button" class="tool-chip" data-filter="none">Original</button>
-              <button type="button" class="tool-chip" data-filter="warm">Warm Cream</button>
-              <button type="button" class="tool-chip" data-filter="vintage">Vintage Film</button>
-              <button type="button" class="tool-chip" data-filter="bw">B&amp;W Classic</button>
-              <button type="button" class="tool-chip" data-filter="rosy">Rosy Soft</button>
+              <div class="shutter-secondary">
+                <button type="button" id="btnShootOne" class="btn btn-outline">
+                  Jepret Slot 1
+                </button>
+                <button type="button" id="btnReset" class="icon-btn icon-btn-lg" aria-label="Ulang semua foto" title="Ulang semua foto">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                    <path d="M3 3v5h5"/>
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
 

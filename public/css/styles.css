@@ -435,6 +435,16 @@ button, input, select {
   height: 16px;
 }
 
+.icon-btn-lg {
+  width: 44px;
+  height: 44px;
+}
+
+.icon-btn-lg svg {
+  width: 19px;
+  height: 19px;
+}
+
 .tool-chip {
   background: rgba(237, 227, 200, 0.12);
   color: var(--cream-light);
@@ -609,13 +619,21 @@ button, input, select {
 .shutter-main {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  width: 100%;
+}
+
+.shutter-secondary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .filter-panel {
-  margin-top: 12px;
-  padding-top: 12px;
+  margin: 0 0 12px;
+  padding-top: 10px;
   border-top: 1px solid rgba(237, 227, 200, 0.16);
   animation: filterReveal 0.18s ease-out both;
 }
@@ -1301,8 +1319,16 @@ button, input, select {
     width: 100%;
   }
 
-  .shutter-main .btn {
+  .shutter-main > .btn {
     width: 100%;
+  }
+
+  .shutter-secondary {
+    width: 100%;
+  }
+
+  .shutter-secondary .btn {
+    flex: 1;
   }
 
   .export-actions {
