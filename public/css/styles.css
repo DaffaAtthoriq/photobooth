@@ -24,7 +24,7 @@
   --radius: 16px;
   --radius-sm: 10px;
   --radius-pill: 999px;
-  --font-display: "Fraunces", "Georgia", serif;
+  --font-display: "Fredoka", "Plus Jakarta Sans", sans-serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -380,8 +380,59 @@ button, input, select {
 .camera-tools {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(237, 227, 200, 0.12);
+  color: var(--cream-light);
+  border: 1.5px solid rgba(237, 227, 200, 0.24);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.icon-btn:hover {
+  background: rgba(237, 227, 200, 0.24);
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+.icon-btn.active {
+  background: var(--burgundy);
+  border-color: var(--cream);
+  color: var(--cream-light);
+}
+
+.icon-btn-timer {
+  width: auto;
+  min-width: 58px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.icon-btn-timer svg {
+  width: 16px;
+  height: 16px;
 }
 
 .tool-chip {
@@ -389,8 +440,8 @@ button, input, select {
   color: var(--cream-light);
   border: 1px solid rgba(237, 227, 200, 0.22);
   border-radius: var(--radius-pill);
-  padding: 5px 11px;
-  font-size: 12px;
+  padding: 6px 12px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -399,26 +450,6 @@ button, input, select {
   white-space: nowrap;
   flex-shrink: 0;
   transition: background 0.15s;
-}
-
-.tool-select {
-  background: rgba(237, 227, 200, 0.14);
-  color: var(--cream-light);
-  border: 1px solid rgba(237, 227, 200, 0.28);
-  border-radius: var(--radius-pill);
-  padding: 5px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  max-width: 180px;
-  min-width: 0;
-  text-overflow: ellipsis;
-  outline: none;
-}
-
-.tool-select option {
-  background: var(--navy);
-  color: var(--cream-light);
 }
 
 .tool-chip:hover {
@@ -453,6 +484,19 @@ button, input, select {
 
 .viewfinder-video.mirrored {
   transform: scaleX(-1);
+}
+
+.live-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  background: radial-gradient(circle at center, transparent 52%, rgba(12, 16, 24, 0.34) 100%);
+}
+
+.live-vignette.show {
+  opacity: 1;
 }
 
 /* Subtle camera corner brackets */
@@ -538,6 +582,20 @@ button, input, select {
   transition: none;
 }
 
+.soft-flash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  background: #FFF9EE;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.soft-flash-overlay.active {
+  opacity: 0.96;
+}
+
 /* --- Shutter & Filters Bar --- */
 .shutter-bar {
   margin-top: 14px;
@@ -555,10 +613,25 @@ button, input, select {
   flex-wrap: wrap;
 }
 
-.filter-row {
+.filter-panel {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid rgba(237, 227, 200, 0.14);
+  border-top: 1px solid rgba(237, 227, 200, 0.16);
+  animation: filterReveal 0.18s ease-out both;
+}
+
+@keyframes filterReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.filter-row {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1204,11 +1277,17 @@ button, input, select {
 
   .camera-tools {
     width: 100%;
+    justify-content: space-between;
   }
 
-  .tool-select {
-    max-width: 100%;
-    flex: 1 1 140px;
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .icon-btn-timer {
+    width: auto;
+    min-width: 54px;
   }
 
   .shutter-bar {

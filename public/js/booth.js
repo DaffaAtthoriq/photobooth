@@ -1,12 +1,5 @@
 import { buildPdfFromJpeg } from "./pdf.js";
-
-const FILTERS = {
-  none: "none",
-  warm: "sepia(0.18) saturate(1.12) brightness(1.04) contrast(1.02)",
-  vintage: "sepia(0.32) contrast(1.08) brightness(0.97) saturate(0.88)",
-  bw: "grayscale(1) contrast(1.14) brightness(1.03)",
-  rosy: "saturate(1.15) hue-rotate(-8deg) brightness(1.05) contrast(0.98)",
-};
+import { getFilterPreset, applyVelviaGrade } from "./filters.js";
 
 const TIMER_OPTIONS = [3, 5, 10, 0];
 
@@ -18,7 +11,10 @@ const state = {
   overlayImg: null,
   capturedPhotos: [], // Array of ImageBitmap | HTMLImageElement | HTMLCanvasElement | null
   activeSlotIndex: 0,
-  filterKey: "none",
+  filterKey: "bright",
+  filterOpen: false,
+  softFlash: false,
+  gradeCache: new WeakMap(),
   timerIdx: 0,
   mirrored: true,
   facingMode: "user",
@@ -31,6 +27,7 @@ const state = {
 
 const els = {
   video: document.getElementById("video"),
+  liveVignette: document.getElementById("liveVignette"),
   viewfinderWrap: document.getElementById("viewfinderWrap"),
   cameraPlaceholder: document.getElementById("cameraPlaceholder"),
   cameraPlaceholderText: document.getElementById("cameraPlaceholderText"),
@@ -40,14 +37,17 @@ const els = {
   countdownNum: document.getElementById("countdownNum"),
   countdownSub: document.getElementById("countdownSub"),
   flashOverlay: document.getElementById("flashOverlay"),
+  softFlashOverlay: document.getElementById("softFlashOverlay"),
   btnStartCamera: document.getElementById("btnStartCamera"),
   btnUploadFallback: document.getElementById("btnUploadFallback"),
   btnUploadPhoto: document.getElementById("btnUploadPhoto"),
   btnTimer: document.getElementById("btnTimer"),
   timerLabel: document.getElementById("timerLabel"),
   btnMirror: document.getElementById("btnMirror"),
+  btnFlash: document.getElementById("btnFlash"),
   btnSwitchCam: document.getElementById("btnSwitchCam"),
-  cameraSelect: document.getElementById("cameraSelect"),
+  btnFilterToggle: document.getElementById("btnFilterToggle"),
+  filterPanel: document.getElementById("filterPanel"),
   btnShootAll: document.getElementById("btnShootAll"),
   btnShootOne: document.getElementById("btnShootOne"),
   btnReset: document.getElementById("btnReset"),
@@ -129,27 +129,21 @@ async function refreshCameraDevices() {
   if (!navigator.mediaDevices?.enumerateDevices) return [];
   const all = await navigator.mediaDevices.enumerateDevices();
   state.videoDevices = all.filter((d) => d.kind === "videoinput");
-  renderCameraSelect();
   return state.videoDevices;
 }
 
-function renderCameraSelect() {
-  const devs = state.videoDevices;
-  if (!els.cameraSelect) return;
-
-  if (devs.length <= 1) {
-    els.cameraSelect.classList.add("hidden");
-    return;
+async function applyHardwareBrightBoost(track) {
+  try {
+    const caps = track?.getCapabilities?.();
+    if (!caps || !caps.exposureCompensation) return;
+    const { min, max } = caps.exposureCompensation;
+    if (typeof min === "number" && typeof max === "number" && max > 0) {
+      const target = Math.min(max, Math.max(min, 0.35));
+      await track.applyConstraints({ advanced: [{ exposureCompensation: target }] });
+    }
+  } catch {
+    // Hardware exposure tuning is optional and not supported on all browsers (e.g. Safari iOS)
   }
-
-  els.cameraSelect.classList.remove("hidden");
-  els.cameraSelect.innerHTML = devs
-    .map((d, i) => {
-      const label = d.label || `Kamera ${i + 1}`;
-      const selected = d.deviceId === state.activeDeviceId ? "selected" : "";
-      return `<option value="${escapeHtml(d.deviceId)}" ${selected}>${escapeHtml(label)}</option>`;
-    })
-    .join("");
 }
 
 async function startCamera(preferredDeviceId = null, autoAvoidVirtual = false) {
@@ -206,6 +200,7 @@ async function startCamera(preferredDeviceId = null, autoAvoidVirtual = false) {
       state.mirrored = true;
     }
     applyVideoStyle();
+    applyHardwareBrightBoost(track);
 
     els.video.srcObject = stream;
     await els.video.play();
@@ -213,7 +208,6 @@ async function startCamera(preferredDeviceId = null, autoAvoidVirtual = false) {
     els.cameraStatusText.textContent = currentLabel
       ? `Kamera: ${currentLabel}`
       : "Kamera aktif — siap berpose!";
-    renderCameraSelect();
     return true;
   } catch (err) {
     // If exact deviceId failed, retry without exact constraint once
@@ -229,9 +223,14 @@ async function startCamera(preferredDeviceId = null, autoAvoidVirtual = false) {
 }
 
 function applyVideoStyle() {
+  const preset = getFilterPreset(state.filterKey);
   els.video.classList.toggle("mirrored", state.mirrored);
-  els.video.style.filter = FILTERS[state.filterKey] || "none";
+  els.video.style.filter = preset.css || "none";
+  els.liveVignette?.classList.toggle("show", Boolean(preset.liveVignette));
   els.btnMirror.classList.toggle("active", state.mirrored);
+  els.btnFlash.classList.toggle("active", state.softFlash);
+  els.btnFilterToggle.classList.toggle("active", state.filterOpen || state.filterKey !== "none");
+  els.btnFilterToggle.setAttribute("aria-expanded", String(state.filterOpen));
 }
 
 // --- API & Strip Loading ---
@@ -350,7 +349,32 @@ async function selectStrip(strip) {
 
 // --- Canvas Compositing ---
 
-function drawCover(ctx, source, dx, dy, dw, dh, mirror = false, filterCss = "none") {
+function getGradedSlotCanvas(source, dw, dh, mirror, preset) {
+  let cacheForSource = state.gradeCache.get(source);
+  const cacheKey = `${preset.key}:${dw}x${dh}:${mirror ? 1 : 0}`;
+  if (cacheForSource && cacheForSource.has(cacheKey)) {
+    return cacheForSource.get(cacheKey);
+  }
+
+  const off = document.createElement("canvas");
+  off.width = dw;
+  off.height = dh;
+  const offCtx = off.getContext("2d", { willReadFrequently: true });
+  drawCoverRaw(offCtx, source, 0, 0, dw, dh, mirror, "none");
+
+  if (preset.pixelGrade === "velvia") {
+    applyVelviaGrade(offCtx, dw, dh);
+  }
+
+  if (!cacheForSource) {
+    cacheForSource = new Map();
+    state.gradeCache.set(source, cacheForSource);
+  }
+  cacheForSource.set(cacheKey, off);
+  return off;
+}
+
+function drawCoverRaw(ctx, source, dx, dy, dw, dh, mirror = false, filterCss = "none") {
   const sw = source.videoWidth || source.naturalWidth || source.width;
   const sh = source.videoHeight || source.naturalHeight || source.height;
   if (!sw || !sh) return;
@@ -385,6 +409,16 @@ function drawCover(ctx, source, dx, dy, dw, dh, mirror = false, filterCss = "non
   ctx.restore();
 }
 
+function drawCover(ctx, source, dx, dy, dw, dh, mirror = false, preset = null) {
+  const activePreset = preset || getFilterPreset(state.filterKey);
+  if (activePreset.pixelGrade) {
+    const graded = getGradedSlotCanvas(source, dw, dh, mirror, activePreset);
+    ctx.drawImage(graded, dx, dy, dw, dh);
+    return;
+  }
+  drawCoverRaw(ctx, source, dx, dy, dw, dh, mirror, activePreset.css || "none");
+}
+
 function renderStripCanvas(forExport = false) {
   const strip = state.activeStrip;
   if (!strip) return null;
@@ -398,12 +432,12 @@ function renderStripCanvas(forExport = false) {
   ctx.fillStyle = "#FFFFFF";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  const filterCss = FILTERS[state.filterKey] || "none";
+  const preset = getFilterPreset(state.filterKey);
 
   strip.slots.forEach((slot, idx) => {
     const photo = state.capturedPhotos[idx];
     if (photo) {
-      drawCover(ctx, photo, slot.x, slot.y, slot.w, slot.h, false, filterCss);
+      drawCover(ctx, photo, slot.x, slot.y, slot.w, slot.h, false, preset);
     } else if (!forExport) {
       ctx.save();
       ctx.fillStyle = idx === state.activeSlotIndex ? "#EBE1C8" : "#F3EFE4";
@@ -457,12 +491,23 @@ async function runCountdown(seconds, label) {
 async function shootSlot(slotIdx, totalLabel) {
   const seconds = TIMER_OPTIONS[state.timerIdx];
   await runCountdown(seconds, totalLabel);
+
+  if (state.softFlash && els.softFlashOverlay) {
+    els.softFlashOverlay.classList.add("active");
+    await sleep(320);
+  }
+
   const frame = captureFrameFromVideo();
+
+  if (state.softFlash && els.softFlashOverlay) {
+    setTimeout(() => els.softFlashOverlay.classList.remove("active"), 120);
+  }
+
   if (!frame) {
     showToast("Kamera belum siap. Aktifkan kamera atau upload foto.", true);
     return false;
   }
-  triggerFlash();
+  if (!state.softFlash) triggerFlash();
   playShutterSound();
   state.capturedPhotos[slotIdx] = frame;
   renderStripCanvas();
@@ -673,6 +718,18 @@ els.btnMirror.addEventListener("click", () => {
   applyVideoStyle();
 });
 
+els.btnFlash.addEventListener("click", () => {
+  state.softFlash = !state.softFlash;
+  applyVideoStyle();
+  showToast(state.softFlash ? "Soft flash layar aktif" : "Soft flash layar mati");
+});
+
+els.btnFilterToggle.addEventListener("click", () => {
+  state.filterOpen = !state.filterOpen;
+  els.filterPanel.classList.toggle("hidden", !state.filterOpen);
+  applyVideoStyle();
+});
+
 els.btnSwitchCam.addEventListener("click", async () => {
   const devs = await refreshCameraDevices();
   if (devs.length > 1) {
@@ -686,14 +743,6 @@ els.btnSwitchCam.addEventListener("click", async () => {
   state.mirrored = state.facingMode === "user";
   applyVideoStyle();
   await startCamera(null, false);
-});
-
-els.cameraSelect.addEventListener("change", async () => {
-  const chosenId = els.cameraSelect.value;
-  if (!chosenId) return;
-  await startCamera(chosenId, false);
-  const dev = state.videoDevices.find((d) => d.deviceId === chosenId);
-  if (dev?.label) showToast(`Kamera: ${dev.label}`);
 });
 
 if (navigator.mediaDevices?.addEventListener) {
@@ -719,8 +768,10 @@ els.filterRow.addEventListener("click", (e) => {
   els.filterRow.querySelectorAll("[data-filter]").forEach((b) => {
     b.classList.toggle("active", b === btn);
   });
+  const preset = getFilterPreset(state.filterKey);
   applyVideoStyle();
   renderStripCanvas();
+  showToast(`Filter: ${preset.label}`);
 });
 
 els.categoryPills.addEventListener("click", (e) => {
