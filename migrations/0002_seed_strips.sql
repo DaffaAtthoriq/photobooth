@@ -1,5 +1,5 @@
--- Seed metadata. The matching PNG bytes are uploaded to KV by
--- scripts/seed-kv.sh; D1 migrations cannot store binary image data.
+-- Seed metadata. Matching PNG bytes are copied into static assets at build time.
+-- Admin-uploaded images use KV.
 
 INSERT OR IGNORE INTO strips
     (name, category_id, layout_type, storage_key, width, height, slots_json)

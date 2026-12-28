@@ -51,6 +51,8 @@ output at build time; they do not require KV seeding.
   are account-specific; replace them when deploying to another account.
 - Apply `migrations/0001_initial.sql`, `0002_seed_strips.sql`, and
   `0003_admin_security.sql`, in order, once to a new D1 database.
+  The configured `picute` database was initialized via the dashboard console.
+  Reconcile Wrangler migration tracking before using `migrations apply` on it.
 - Configure distinct, strong `ADMIN_PASSWORD` and `SESSION_SECRET` as Pages
   secrets. Never commit either secret to the repository.
 
