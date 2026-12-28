@@ -1,0 +1,12 @@
+[project]
+name = "picute-photobooth"
+version = "1.0.0"
+description = "Picute Studio — Lightweight, responsive photostrip web app with admin panel"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "python-multipart>=0.0.12",
+    "pillow>=10.4.0",
+    "numpy>=2.0.0",
+]

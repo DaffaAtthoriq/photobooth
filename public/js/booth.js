@@ -1,0 +1,765 @@
+import { buildPdfFromJpeg } from "./pdf.js";
+
+const FILTERS = {
+  none: "none",
+  warm: "sepia(0.18) saturate(1.12) brightness(1.04) contrast(1.02)",
+  vintage: "sepia(0.32) contrast(1.08) brightness(0.97) saturate(0.88)",
+  bw: "grayscale(1) contrast(1.14) brightness(1.03)",
+  rosy: "saturate(1.15) hue-rotate(-8deg) brightness(1.05) contrast(0.98)",
+};
+
+const TIMER_OPTIONS = [3, 5, 10, 0];
+
+const state = {
+  categories: [],
+  strips: [],
+  selectedCategoryId: null,
+  activeStrip: null,
+  overlayImg: null,
+  capturedPhotos: [], // Array of ImageBitmap | HTMLImageElement | HTMLCanvasElement | null
+  activeSlotIndex: 0,
+  filterKey: "none",
+  timerIdx: 0,
+  mirrored: true,
+  facingMode: "user",
+  videoDevices: [],
+  activeDeviceId: null,
+  stream: null,
+  isCapturing: false,
+  audioCtx: null,
+};
+
+const els = {
+  video: document.getElementById("video"),
+  viewfinderWrap: document.getElementById("viewfinderWrap"),
+  cameraPlaceholder: document.getElementById("cameraPlaceholder"),
+  cameraPlaceholderText: document.getElementById("cameraPlaceholderText"),
+  cameraStatusText: document.getElementById("cameraStatusText"),
+  recDot: document.getElementById("recDot"),
+  countdownOverlay: document.getElementById("countdownOverlay"),
+  countdownNum: document.getElementById("countdownNum"),
+  countdownSub: document.getElementById("countdownSub"),
+  flashOverlay: document.getElementById("flashOverlay"),
+  btnStartCamera: document.getElementById("btnStartCamera"),
+  btnUploadFallback: document.getElementById("btnUploadFallback"),
+  btnUploadPhoto: document.getElementById("btnUploadPhoto"),
+  btnTimer: document.getElementById("btnTimer"),
+  timerLabel: document.getElementById("timerLabel"),
+  btnMirror: document.getElementById("btnMirror"),
+  btnSwitchCam: document.getElementById("btnSwitchCam"),
+  cameraSelect: document.getElementById("cameraSelect"),
+  btnShootAll: document.getElementById("btnShootAll"),
+  btnShootOne: document.getElementById("btnShootOne"),
+  btnReset: document.getElementById("btnReset"),
+  filterRow: document.getElementById("filterRow"),
+  photoFileInput: document.getElementById("photoFileInput"),
+  categoryPills: document.getElementById("categoryPills"),
+  stripGrid: document.getElementById("stripGrid"),
+  stripCountBadge: document.getElementById("stripCountBadge"),
+  activeStripTitle: document.getElementById("activeStripTitle"),
+  activeStripLayout: document.getElementById("activeStripLayout"),
+  stripCanvas: document.getElementById("stripCanvas"),
+  slotControls: document.getElementById("slotControls"),
+  btnDownloadJpeg: document.getElementById("btnDownloadJpeg"),
+  btnDownloadPdf: document.getElementById("btnDownloadPdf"),
+  exportHint: document.getElementById("exportHint"),
+  toast: document.getElementById("toast"),
+};
+
+let toastTimer = null;
+function showToast(msg, isError = false) {
+  els.toast.textContent = msg;
+  els.toast.classList.toggle("error", isError);
+  els.toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2600);
+}
+
+function playTone(freq = 660, duration = 0.08, volume = 0.08) {
+  try {
+    if (!state.audioCtx) {
+      state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    const ctx = state.audioCtx;
+    if (ctx.state === "suspended") ctx.resume();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(volume, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch {
+    // Ignore audio errors if blocked
+  }
+}
+
+function playShutterSound() {
+  playTone(1040, 0.05, 0.12);
+  setTimeout(() => playTone(520, 0.09, 0.1), 45);
+}
+
+function triggerFlash() {
+  els.flashOverlay.classList.add("flash");
+  requestAnimationFrame(() => {
+    setTimeout(() => els.flashOverlay.classList.remove("flash"), 50);
+  });
+}
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+// --- Camera Control ---
+
+const VIRTUAL_CAM_RE = /\b(obs|virtual|snap\s*camera|manycam|camtwist|epoccam|ndi|mmhmm)\b/i;
+
+function isVirtualCamera(label = "") {
+  return VIRTUAL_CAM_RE.test(label);
+}
+
+function isBackCamera(label = "") {
+  return /\b(back|rear|environment|belakang)\b/i.test(label);
+}
+
+async function refreshCameraDevices() {
+  if (!navigator.mediaDevices?.enumerateDevices) return [];
+  const all = await navigator.mediaDevices.enumerateDevices();
+  state.videoDevices = all.filter((d) => d.kind === "videoinput");
+  renderCameraSelect();
+  return state.videoDevices;
+}
+
+function renderCameraSelect() {
+  const devs = state.videoDevices;
+  if (!els.cameraSelect) return;
+
+  if (devs.length <= 1) {
+    els.cameraSelect.classList.add("hidden");
+    return;
+  }
+
+  els.cameraSelect.classList.remove("hidden");
+  els.cameraSelect.innerHTML = devs
+    .map((d, i) => {
+      const label = d.label || `Kamera ${i + 1}`;
+      const selected = d.deviceId === state.activeDeviceId ? "selected" : "";
+      return `<option value="${escapeHtml(d.deviceId)}" ${selected}>${escapeHtml(label)}</option>`;
+    })
+    .join("");
+}
+
+async function startCamera(preferredDeviceId = null, autoAvoidVirtual = false) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    els.cameraPlaceholder.classList.remove("hidden");
+    els.cameraPlaceholderText.textContent =
+      "Browser tidak mendukung akses kamera di halaman ini (pastikan HTTPS atau localhost). Kamu tetap bisa Upload Foto dari galeri.";
+    return false;
+  }
+
+  if (state.stream) {
+    state.stream.getTracks().forEach((t) => t.stop());
+    state.stream = null;
+  }
+
+  const videoConstraints = {
+    width: { ideal: 1280 },
+    height: { ideal: 960 },
+  };
+  if (preferredDeviceId) {
+    videoConstraints.deviceId = { exact: preferredDeviceId };
+  } else {
+    videoConstraints.facingMode = { ideal: state.facingMode };
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: videoConstraints,
+      audio: false,
+    });
+
+    const track = stream.getVideoTracks()[0];
+    const settings = track?.getSettings?.() || {};
+    const currentDeviceId = settings.deviceId || preferredDeviceId || null;
+    const currentLabel = track?.label || "";
+
+    state.stream = stream;
+    state.activeDeviceId = currentDeviceId;
+
+    const devs = await refreshCameraDevices();
+
+    // If first boot landed on OBS / virtual camera, auto-switch to a real camera if available
+    if (autoAvoidVirtual && isVirtualCamera(currentLabel) && devs.length > 1) {
+      const realCam = devs.find((d) => !isVirtualCamera(d.label));
+      if (realCam && realCam.deviceId && realCam.deviceId !== currentDeviceId) {
+        return startCamera(realCam.deviceId, false);
+      }
+    }
+
+    // Auto-disable mirror if switching to rear camera on phone
+    if (isBackCamera(currentLabel)) {
+      state.mirrored = false;
+    } else if (preferredDeviceId) {
+      state.mirrored = true;
+    }
+    applyVideoStyle();
+
+    els.video.srcObject = stream;
+    await els.video.play();
+    els.cameraPlaceholder.classList.add("hidden");
+    els.cameraStatusText.textContent = currentLabel
+      ? `Kamera: ${currentLabel}`
+      : "Kamera aktif — siap berpose!";
+    renderCameraSelect();
+    return true;
+  } catch (err) {
+    // If exact deviceId failed, retry without exact constraint once
+    if (preferredDeviceId) {
+      return startCamera(null, false);
+    }
+    els.cameraPlaceholder.classList.remove("hidden");
+    els.cameraPlaceholderText.textContent =
+      "Kamera belum diizinkan atau tidak tersedia. Klik Mulai Foto untuk mencoba lagi atau pakai Upload Foto.";
+    els.cameraStatusText.textContent = "Kamera belum aktif";
+    return false;
+  }
+}
+
+function applyVideoStyle() {
+  els.video.classList.toggle("mirrored", state.mirrored);
+  els.video.style.filter = FILTERS[state.filterKey] || "none";
+  els.btnMirror.classList.toggle("active", state.mirrored);
+}
+
+// --- API & Strip Loading ---
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+async function fetchData() {
+  try {
+    const [catsRes, stripsRes] = await Promise.all([
+      fetch("/api/categories"),
+      fetch("/api/strips"),
+    ]);
+    state.categories = await catsRes.json();
+    state.strips = await stripsRes.json();
+    renderCategories();
+    renderStripGrid();
+
+    if (state.strips.length > 0) {
+      await selectStrip(state.strips[0]);
+    } else {
+      els.stripGrid.innerHTML =
+        '<div class="empty-state">Belum ada strip tersedia. Tambahkan strip di halaman Admin.</div>';
+    }
+  } catch {
+    showToast("Gagal memuat data strip dari server.", true);
+  }
+}
+
+function renderCategories() {
+  const total = state.strips.length;
+  const pills = [
+    `<button type="button" class="cat-pill ${state.selectedCategoryId === null ? "active" : ""}" data-cat="">Semua (${total})</button>`,
+  ];
+  for (const cat of state.categories) {
+    if (cat.strip_count === 0) continue;
+    const isActive = state.selectedCategoryId === cat.id;
+    pills.push(
+      `<button type="button" class="cat-pill ${isActive ? "active" : ""}" data-cat="${cat.id}">${escapeHtml(cat.name)} (${cat.strip_count})</button>`
+    );
+  }
+  els.categoryPills.innerHTML = pills.join("");
+}
+
+function renderStripGrid() {
+  const filtered =
+    state.selectedCategoryId === null
+      ? state.strips
+      : state.strips.filter((s) => s.category_id === state.selectedCategoryId);
+
+  els.stripCountBadge.textContent = `${filtered.length} desain`;
+
+  if (filtered.length === 0) {
+    els.stripGrid.innerHTML =
+      '<div class="empty-state">Tidak ada strip di kategori ini.</div>';
+    return;
+  }
+
+  els.stripGrid.innerHTML = filtered
+    .map((strip) => {
+      const active = state.activeStrip && state.activeStrip.id === strip.id;
+      const slotCount = strip.slots.length;
+      const layoutLabel = strip.layout_type === "4-grid" ? "2×2 Grid" : `${slotCount} Foto`;
+      return `
+        <button type="button" class="strip-item ${active ? "active" : ""}" data-strip-id="${strip.id}">
+          <div class="strip-thumb-box">
+            <img src="${strip.image_url}" alt="${escapeHtml(strip.name)}" loading="lazy" />
+          </div>
+          <div class="strip-meta-name" title="${escapeHtml(strip.name)}">${escapeHtml(strip.name)}</div>
+          <div class="strip-meta-sub">
+            <span>${escapeHtml(strip.category_name)}</span>
+            <span>${layoutLabel}</span>
+          </div>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+async function selectStrip(strip) {
+  state.activeStrip = strip;
+  els.activeStripTitle.textContent = strip.name;
+  const count = strip.slots.length;
+  els.activeStripLayout.textContent =
+    strip.layout_type === "4-grid" ? `4 Foto (2×2)` : `${count} Foto`;
+
+  // Preserve already captured photos across strip changes, adjusting array size cleanly
+  const prev = state.capturedPhotos;
+  state.capturedPhotos = Array.from({ length: count }, (_, i) => prev[i] || null);
+  if (state.activeSlotIndex >= count) state.activeSlotIndex = 0;
+
+  // Adapt viewfinder aspect ratio to match the first slot of this strip
+  if (strip.slots[0]) {
+    const ratio = strip.slots[0].w / Math.max(strip.slots[0].h, 1);
+    const clamped = Math.max(0.75, Math.min(1.6, ratio));
+    els.viewfinderWrap.style.aspectRatio = clamped.toFixed(3);
+  }
+
+  renderStripGrid();
+  updateButtonsAndSlots();
+
+  try {
+    state.overlayImg = await loadImage(strip.image_url);
+    renderStripCanvas();
+  } catch {
+    showToast("Gagal memuat gambar strip.", true);
+  }
+}
+
+// --- Canvas Compositing ---
+
+function drawCover(ctx, source, dx, dy, dw, dh, mirror = false, filterCss = "none") {
+  const sw = source.videoWidth || source.naturalWidth || source.width;
+  const sh = source.videoHeight || source.naturalHeight || source.height;
+  if (!sw || !sh) return;
+
+  const srcRatio = sw / sh;
+  const dstRatio = dw / dh;
+  let sx = 0,
+    sy = 0,
+    cropW = sw,
+    cropH = sh;
+
+  if (srcRatio > dstRatio) {
+    cropW = sh * dstRatio;
+    sx = (sw - cropW) / 2;
+  } else {
+    cropH = sw / dstRatio;
+    sy = (sh - cropH) / 2;
+  }
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(dx, dy, dw, dh);
+  ctx.clip();
+  ctx.filter = filterCss;
+  if (mirror) {
+    ctx.translate(dx + dw, dy);
+    ctx.scale(-1, 1);
+    ctx.drawImage(source, sx, sy, cropW, cropH, 0, 0, dw, dh);
+  } else {
+    ctx.drawImage(source, sx, sy, cropW, cropH, dx, dy, dw, dh);
+  }
+  ctx.restore();
+}
+
+function renderStripCanvas(forExport = false) {
+  const strip = state.activeStrip;
+  if (!strip) return null;
+
+  const canvas = forExport ? document.createElement("canvas") : els.stripCanvas;
+  canvas.width = strip.width;
+  canvas.height = strip.height;
+  const ctx = canvas.getContext("2d");
+
+  // Solid white paper backing
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const filterCss = FILTERS[state.filterKey] || "none";
+
+  strip.slots.forEach((slot, idx) => {
+    const photo = state.capturedPhotos[idx];
+    if (photo) {
+      drawCover(ctx, photo, slot.x, slot.y, slot.w, slot.h, false, filterCss);
+    } else if (!forExport) {
+      ctx.save();
+      ctx.fillStyle = idx === state.activeSlotIndex ? "#EBE1C8" : "#F3EFE4";
+      ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+      ctx.fillStyle = idx === state.activeSlotIndex ? "#5C1F2E" : "#8A94A3";
+      ctx.font = `700 ${Math.round(slot.w * 0.11)}px "Plus Jakarta Sans", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`POSE 0${idx + 1}`, slot.x + slot.w / 2, slot.y + slot.h / 2);
+      ctx.restore();
+    }
+  });
+
+  // Draw transparent PNG strip overlay ON TOP so overlapping stickers float cleanly over photos
+  if (state.overlayImg) {
+    ctx.drawImage(state.overlayImg, 0, 0, canvas.width, canvas.height);
+  }
+
+  return canvas;
+}
+
+// --- Capture Flow ---
+
+function captureFrameFromVideo() {
+  const video = els.video;
+  if (!video.videoWidth || !video.videoHeight) return null;
+  const snap = document.createElement("canvas");
+  snap.width = video.videoWidth;
+  snap.height = video.videoHeight;
+  const ctx = snap.getContext("2d");
+  if (state.mirrored) {
+    ctx.translate(snap.width, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(video, 0, 0, snap.width, snap.height);
+  return snap;
+}
+
+async function runCountdown(seconds, label) {
+  if (seconds <= 0) return;
+  els.countdownSub.textContent = label;
+  els.countdownOverlay.classList.add("show");
+  for (let s = seconds; s >= 1; s--) {
+    els.countdownNum.textContent = String(s);
+    playTone(620, 0.08, 0.07);
+    await sleep(1000);
+  }
+  els.countdownOverlay.classList.remove("show");
+}
+
+async function shootSlot(slotIdx, totalLabel) {
+  const seconds = TIMER_OPTIONS[state.timerIdx];
+  await runCountdown(seconds, totalLabel);
+  const frame = captureFrameFromVideo();
+  if (!frame) {
+    showToast("Kamera belum siap. Aktifkan kamera atau upload foto.", true);
+    return false;
+  }
+  triggerFlash();
+  playShutterSound();
+  state.capturedPhotos[slotIdx] = frame;
+  renderStripCanvas();
+  updateButtonsAndSlots();
+  return true;
+}
+
+async function handleShootAll() {
+  if (state.isCapturing || !state.activeStrip) return;
+  if (!state.stream) {
+    const ok = await startCamera(state.activeDeviceId, true);
+    if (ok) {
+      showToast("Kamera aktif! Atur pose lalu klik Mulai Foto lagi.");
+    }
+    return;
+  }
+
+  const total = state.activeStrip.slots.length;
+  state.isCapturing = true;
+  els.recDot.classList.add("capturing");
+  updateButtonsAndSlots();
+
+  try {
+    for (let i = 0; i < total; i++) {
+      state.activeSlotIndex = i;
+      els.cameraStatusText.textContent = `Mengambil Pose ${i + 1} dari ${total}...`;
+      updateButtonsAndSlots();
+      const ok = await shootSlot(i, `Pose ${i + 1} dari ${total}`);
+      if (!ok) break;
+      if (i < total - 1) {
+        els.cameraStatusText.textContent = `Bagus! Siap untuk Pose ${i + 2}...`;
+        await sleep(800);
+      }
+    }
+    els.cameraStatusText.textContent = "Selesai! Pilih filter atau langsung download JPEG / PDF.";
+    showToast("Photostrip selesai! Siap di-download.");
+  } finally {
+    state.isCapturing = false;
+    els.recDot.classList.remove("capturing");
+    updateButtonsAndSlots();
+  }
+}
+
+async function handleShootOne() {
+  if (state.isCapturing || !state.activeStrip) return;
+  if (!state.stream) {
+    const ok = await startCamera(state.activeDeviceId, true);
+    if (ok) {
+      showToast("Kamera aktif! Atur pose lalu klik Jepret Slot lagi.");
+    }
+    return;
+  }
+
+  const idx = state.activeSlotIndex;
+  const total = state.activeStrip.slots.length;
+  state.isCapturing = true;
+  els.recDot.classList.add("capturing");
+  updateButtonsAndSlots();
+
+  try {
+    els.cameraStatusText.textContent = `Mengambil Slot ${idx + 1}...`;
+    const ok = await shootSlot(idx, `Slot ${idx + 1} dari ${total}`);
+    if (ok) {
+      // Advance activeSlotIndex to next empty slot if any
+      const nextEmpty = state.capturedPhotos.findIndex((p) => p === null);
+      if (nextEmpty !== -1) state.activeSlotIndex = nextEmpty;
+      els.cameraStatusText.textContent = `Slot ${idx + 1} tersimpan!`;
+    }
+  } finally {
+    state.isCapturing = false;
+    els.recDot.classList.remove("capturing");
+    updateButtonsAndSlots();
+  }
+}
+
+// --- Upload Photo into Active Slot ---
+
+function handleUploadFile(file) {
+  if (!file || !state.activeStrip) return;
+  const url = URL.createObjectURL(file);
+  loadImage(url)
+    .then((img) => {
+      const idx = state.activeSlotIndex;
+      state.capturedPhotos[idx] = img;
+      URL.revokeObjectURL(url);
+      renderStripCanvas();
+      const nextEmpty = state.capturedPhotos.findIndex((p) => p === null);
+      if (nextEmpty !== -1) state.activeSlotIndex = nextEmpty;
+      updateButtonsAndSlots();
+      showToast(`Foto masuk ke Slot ${idx + 1}`);
+    })
+    .catch(() => {
+      URL.revokeObjectURL(url);
+      showToast("Gagal membaca file foto.", true);
+    });
+}
+
+// --- UI State Updates ---
+
+function updateButtonsAndSlots() {
+  const strip = state.activeStrip;
+  const total = strip ? strip.slots.length : 3;
+  const filledCount = state.capturedPhotos.filter(Boolean).length;
+
+  els.btnShootAll.disabled = state.isCapturing || !strip;
+  els.btnShootOne.disabled = state.isCapturing || !strip;
+  els.btnShootAll.textContent =
+    filledCount === total ? `Foto Ulang (${total} Pose)` : `Mulai Foto (${total} Pose)`;
+  els.btnShootOne.textContent = `Jepret Slot ${state.activeSlotIndex + 1}`;
+
+  els.btnDownloadJpeg.disabled = filledCount === 0 || state.isCapturing;
+  els.btnDownloadPdf.disabled = filledCount === 0 || state.isCapturing;
+
+  if (filledCount === 0) {
+    els.exportHint.textContent = "Ambil foto terlebih dahulu untuk mengunduh hasil photostrip.";
+  } else if (filledCount < total) {
+    els.exportHint.textContent = `${filledCount}/${total} slot terisi — kamu bisa lengkapi atau langsung download.`;
+  } else {
+    els.exportHint.textContent = `Semua ${total} foto siap! Kualitas cetak 300 DPI (${strip.width}×${strip.height} px).`;
+  }
+
+  // Render slot picker buttons
+  els.slotControls.innerHTML = Array.from({ length: total }, (_, i) => {
+    const filled = Boolean(state.capturedPhotos[i]);
+    const active = i === state.activeSlotIndex;
+    return `
+      <button type="button" class="slot-btn ${active ? "active" : ""} ${filled ? "filled" : ""}" data-slot="${i}">
+        <span>Slot 0${i + 1}</span>
+        <small>${filled ? "Terisi" : "Kosong"}</small>
+      </button>
+    `;
+  }).join("");
+}
+
+// --- Export JPEG & PDF ---
+
+function getExportFilename(ext) {
+  const slug = (state.activeStrip?.name || "photostrip")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+  const stamp = new Date().toISOString().slice(0, 10);
+  return `picute-${slug}-${stamp}.${ext}`;
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function canvasToJpegBlob(canvas, quality = 0.94) {
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+}
+
+async function handleDownloadJpeg() {
+  const canvas = renderStripCanvas(true);
+  if (!canvas) return;
+  const blob = await canvasToJpegBlob(canvas, 0.94);
+  triggerDownload(blob, getExportFilename("jpg"));
+  showToast("Photostrip JPEG berhasil diunduh!");
+}
+
+async function handleDownloadPdf() {
+  const canvas = renderStripCanvas(true);
+  if (!canvas) return;
+  const jpegBlob = await canvasToJpegBlob(canvas, 0.94);
+  const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+  const pdfBlob = buildPdfFromJpeg(jpegBytes, canvas.width, canvas.height, 300);
+  triggerDownload(pdfBlob, getExportFilename("pdf"));
+  showToast("Photostrip PDF (300 DPI) berhasil diunduh!");
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+// --- Event Listeners ---
+
+els.btnStartCamera.addEventListener("click", () => startCamera(state.activeDeviceId, true));
+els.btnUploadPhoto.addEventListener("click", () => els.photoFileInput.click());
+els.btnUploadFallback.addEventListener("click", () => els.photoFileInput.click());
+
+els.photoFileInput.addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  if (file) handleUploadFile(file);
+  e.target.value = "";
+});
+
+els.btnTimer.addEventListener("click", () => {
+  state.timerIdx = (state.timerIdx + 1) % TIMER_OPTIONS.length;
+  const sec = TIMER_OPTIONS[state.timerIdx];
+  els.timerLabel.textContent = sec === 0 ? "0s" : `${sec}s`;
+  showToast(sec === 0 ? "Timer dimatikan (langsung jepret)" : `Timer diatur ke ${sec} detik`);
+});
+
+els.btnMirror.addEventListener("click", () => {
+  state.mirrored = !state.mirrored;
+  applyVideoStyle();
+});
+
+els.btnSwitchCam.addEventListener("click", async () => {
+  const devs = await refreshCameraDevices();
+  if (devs.length > 1) {
+    const curIdx = devs.findIndex((d) => d.deviceId === state.activeDeviceId);
+    const nextDev = devs[(curIdx + 1) % devs.length];
+    await startCamera(nextDev.deviceId, false);
+    showToast(`Beralih ke ${nextDev.label || "kamera berikutnya"}`);
+    return;
+  }
+  state.facingMode = state.facingMode === "user" ? "environment" : "user";
+  state.mirrored = state.facingMode === "user";
+  applyVideoStyle();
+  await startCamera(null, false);
+});
+
+els.cameraSelect.addEventListener("change", async () => {
+  const chosenId = els.cameraSelect.value;
+  if (!chosenId) return;
+  await startCamera(chosenId, false);
+  const dev = state.videoDevices.find((d) => d.deviceId === chosenId);
+  if (dev?.label) showToast(`Kamera: ${dev.label}`);
+});
+
+if (navigator.mediaDevices?.addEventListener) {
+  navigator.mediaDevices.addEventListener("devicechange", refreshCameraDevices);
+}
+
+els.btnShootAll.addEventListener("click", handleShootAll);
+els.btnShootOne.addEventListener("click", handleShootOne);
+
+els.btnReset.addEventListener("click", () => {
+  if (!state.activeStrip || state.isCapturing) return;
+  state.capturedPhotos = state.capturedPhotos.map(() => null);
+  state.activeSlotIndex = 0;
+  renderStripCanvas();
+  updateButtonsAndSlots();
+  showToast("Semua foto di-reset.");
+});
+
+els.filterRow.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-filter]");
+  if (!btn) return;
+  state.filterKey = btn.dataset.filter;
+  els.filterRow.querySelectorAll("[data-filter]").forEach((b) => {
+    b.classList.toggle("active", b === btn);
+  });
+  applyVideoStyle();
+  renderStripCanvas();
+});
+
+els.categoryPills.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-cat]");
+  if (!btn) return;
+  state.selectedCategoryId = btn.dataset.cat ? Number(btn.dataset.cat) : null;
+  renderCategories();
+  renderStripGrid();
+});
+
+els.stripGrid.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-strip-id]");
+  if (!btn) return;
+  const id = Number(btn.dataset.stripId);
+  const strip = state.strips.find((s) => s.id === id);
+  if (strip) selectStrip(strip);
+});
+
+els.slotControls.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-slot]");
+  if (!btn || state.isCapturing) return;
+  state.activeSlotIndex = Number(btn.dataset.slot);
+  renderStripCanvas();
+  updateButtonsAndSlots();
+  showToast(`Slot 0${state.activeSlotIndex + 1} dipilih — klik Jepret Slot atau Galeri`);
+});
+
+els.btnDownloadJpeg.addEventListener("click", handleDownloadJpeg);
+els.btnDownloadPdf.addEventListener("click", handleDownloadPdf);
+
+// --- Intro Splash Gimmick ---
+function dismissIntroSplash() {
+  const splash = document.getElementById("introSplash");
+  if (!splash) return;
+  splash.classList.add("fade-out");
+  setTimeout(() => splash.classList.add("hidden"), 480);
+}
+
+// --- Boot ---
+applyVideoStyle();
+const minSplash = sleep(2500);
+Promise.all([fetchData(), minSplash]).finally(dismissIntroSplash);

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 2380" width="900" height="2380">
+  <defs>
+    <mask id="archMaskCrimson">
+      <rect x="0" y="0" width="900" height="2380" fill="white"/>
+      <path d="M 70 884 L 70 604 A 380 380 0 0 1 830 604 L 830 884 Z" fill="black"/>
+      <rect x="70" y="928" width="760" height="590" fill="black"/>
+      <path d="M 70 1562 L 830 1562 L 830 1842 A 380 380 0 0 1 70 1842 Z" fill="black"/>
+    </mask>
+    <linearGradient id="ribLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="50%" stop-color="#EFE6D5"/>
+      <stop offset="100%" stop-color="#C8B99D"/>
+    </linearGradient>
+    <linearGradient id="ribMid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6EFE2"/>
+      <stop offset="60%" stop-color="#D8CBB2"/>
+      <stop offset="100%" stop-color="#B09F80"/>
+    </linearGradient>
+    <linearGradient id="ribKnot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFDF8"/>
+      <stop offset="100%" stop-color="#C9BA9D"/>
+    </linearGradient>
+    <radialGradient id="crimsonVignette" cx="0.5" cy="0.45" r="0.7">
+      <stop offset="0%" stop-color="#A61425"/>
+      <stop offset="100%" stop-color="#6B0814"/>
+    </radialGradient>
+  </defs>
+  <g mask="url(#archMaskCrimson)">
+    <rect x="0" y="0" width="900" height="2380" fill="url(#crimsonVignette)"/>
+  </g>
+  <!-- Crisp champagne hairline borders around cutouts -->
+  <path d="M 70 884 L 70 604 A 380 380 0 0 1 830 604 L 830 884 Z" fill="none" stroke="#E8D8C3" stroke-width="2.8" opacity="0.85"/>
+  <rect x="70" y="928" width="760" height="590" fill="none" stroke="#E8D8C3" stroke-width="2.8" opacity="0.85"/>
+  <path d="M 70 1562 L 830 1562 L 830 1842 A 380 380 0 0 1 70 1842 Z" fill="none" stroke="#E8D8C3" stroke-width="2.8" opacity="0.85"/>
+  <!-- Champagne satin ribbon bow bottom-right -->
+  <g transform="translate(612, 2088) rotate(-8)">
+      <!-- Ribbon tails flowing down -->
+      <path d="M126 112 C110 176, 86 244, 62 296 L112 284 C128 232, 144 172, 152 118 Z" fill="url(#ribLight)" stroke="#A69578" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M158 112 C186 174, 212 238, 240 292 L192 288 C170 234, 154 176, 138 118 Z" fill="url(#ribMid)" stroke="#A69578" stroke-width="2.5" stroke-linejoin="round"/>
+      <!-- Left bow loop -->
+      <path d="M132 106 C84 52, 12 44, 10 92 C8 134, 68 144, 132 118 Z" fill="url(#ribLight)" stroke="#A69578" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M122 108 C88 80, 44 78, 42 98 C40 116, 80 120, 122 112 Z" fill="#C4B497" opacity="0.55"/>
+      <!-- Right bow loop -->
+      <path d="M156 106 C206 50, 276 46, 278 94 C280 136, 218 146, 156 118 Z" fill="url(#ribLight)" stroke="#A69578" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M166 108 C200 82, 242 80, 244 100 C246 118, 206 120, 166 112 Z" fill="#C4B497" opacity="0.55"/>
+      <!-- Center satin knot -->
+      <rect x="122" y="84" width="44" height="44" rx="14" fill="url(#ribKnot)" stroke="#A69578" stroke-width="2.5"/>
+    </g>
+</svg>

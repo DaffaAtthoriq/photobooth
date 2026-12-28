@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 2380" width="900" height="2380">
+  <defs>
+    <mask id="photoCutouts">
+      <rect x="0" y="0" width="900" height="2380" fill="white"/>
+      <rect x="70" y="360" width="760" height="570" fill="black"/>
+      <rect x="70" y="956" width="760" height="570" fill="black"/>
+      <rect x="70" y="1552" width="760" height="570" fill="black"/>
+    </mask>
+  </defs>
+
+  <!-- Base ticket layers masked so the 3 photo windows are 100% transparent -->
+  <g mask="url(#photoCutouts)">
+    <!-- Solid outer vintage teal frame -->
+    <rect x="0" y="0" width="900" height="2380" fill="#1D545C"/>
+
+    <!-- Warm cream ticket card with concave notched top corners -->
+    <path d="M 86 42 L 814 42 A 44 44 0 0 0 858 86 L 858 2334 L 42 2334 L 42 86 A 44 44 0 0 0 86 42 Z" fill="#FBF6EC"/>
+
+    <!-- Ticket edge perforations along left & right sides -->
+    <circle cx="42" cy="110" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="110" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="152" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="152" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="194" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="194" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="236" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="236" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="278" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="278" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="320" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="320" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="362" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="362" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="404" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="404" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="446" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="446" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="488" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="488" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="530" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="530" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="572" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="572" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="614" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="614" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="656" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="656" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="698" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="698" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="740" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="740" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="782" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="782" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="824" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="824" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="866" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="866" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="908" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="908" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="950" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="950" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="992" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="992" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1034" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1034" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1076" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1076" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1118" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1118" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1160" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1160" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1202" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1202" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1244" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1244" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1286" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1286" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1328" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1328" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1370" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1370" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1412" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1412" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1454" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1454" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1496" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1496" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1538" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1538" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1580" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1580" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1622" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1622" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1664" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1664" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1706" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1706" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1748" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1748" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1790" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1790" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1832" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1832" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1874" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1874" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1916" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1916" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="1958" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="1958" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="2000" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="2000" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="2042" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="2042" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="2084" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="2084" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="2126" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="2126" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="2168" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="2168" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="2210" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="2210" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="2252" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="2252" r="13" fill="#1D545C"/>
+    <circle cx="42" cy="2294" r="13" fill="#1D545C"/>
+    <circle cx="858" cy="2294" r="13" fill="#1D545C"/>
+
+    <!-- Inner burgundy ornamental border (header + photo column) -->
+    <path d="M 100 58 L 800 58 A 42 42 0 0 0 842 100 L 842 2138 L 58 2138 L 58 100 A 42 42 0 0 0 100 58 Z" fill="none" stroke="#8E2430" stroke-width="3.5" stroke-linejoin="round"/>
+
+    <!-- Header Typography: MOVIE TICKETS -->
+    <text x="450" y="152" text-anchor="middle"
+          font-family="Georgia, 'Times New Roman', serif" font-weight="bold"
+          font-size="88" letter-spacing="4" fill="#8E2430">MOVIE</text>
+    <text x="450" y="196" text-anchor="middle"
+          font-family="Futura, 'Helvetica Neue', Arial, sans-serif" font-weight="700"
+          font-size="30" letter-spacing="18" fill="#8E2430">TICKETS</text>
+
+    <!-- Header metadata table lines (y=218..338) -->
+    <line x1="58" y1="218" x2="842" y2="218" stroke="#8E2430" stroke-width="3"/>
+    <line x1="58" y1="338" x2="842" y2="338" stroke="#8E2430" stroke-width="3"/>
+    <!-- Left column horizontal divider (for Date top / Time bottom) -->
+    <line x1="58" y1="278" x2="496" y2="278" stroke="#8E2430" stroke-width="2.5"/>
+    <!-- Vertical column dividers -->
+    <line x1="496" y1="218" x2="496" y2="338" stroke="#8E2430" stroke-width="3"/>
+    <line x1="669" y1="218" x2="669" y2="338" stroke="#8E2430" stroke-width="3"/>
+
+    <!-- ROW & SEAT labels + numbers -->
+    <text x="582.5" y="258" text-anchor="middle"
+          font-family="Georgia, serif" font-weight="bold" font-size="25" letter-spacing="1.5" fill="#8E2430">ROW</text>
+    <text x="582.5" y="318" text-anchor="middle"
+          font-family="Georgia, serif" font-weight="bold" font-size="52" fill="#8E2430">01</text>
+
+    <text x="755.5" y="258" text-anchor="middle"
+          font-family="Georgia, serif" font-weight="bold" font-size="25" letter-spacing="1.5" fill="#8E2430">SEAT</text>
+    <text x="755.5" y="318" text-anchor="middle"
+          font-family="Georgia, serif" font-weight="bold" font-size="52" fill="#8E2430">26</text>
+
+    <!-- Footer micro-ticker strip -->
+    <line x1="58" y1="2148" x2="842" y2="2148" stroke="#1D545C" stroke-width="2"/>
+    <text x="450" y="2172" text-anchor="middle"
+          font-family="Futura, 'Helvetica Neue', Arial, sans-serif" font-weight="700"
+          font-size="18.5" letter-spacing="1.8" fill="#1D545C">THANK YOU <tspan fill="#C48B28">★</tspan> SEE YOU AGAIN <tspan fill="#C48B28">★</tspan> THANK YOU <tspan fill="#C48B28">★</tspan> SEE YOU AGAIN <tspan fill="#C48B28">★</tspan> THANK YOU</text>
+    <line x1="58" y1="2183" x2="842" y2="2183" stroke="#1D545C" stroke-width="2"/>
+
+    <!-- Empty Logo Box (ready for custom logo) -->
+    <rect x="58" y="2194" width="784" height="122" fill="none" stroke="#8E2430" stroke-width="3.5"/>
+  </g>
+
+  <!-- Crisp burgundy borders around the 3 transparent photo cutouts -->
+  <rect x="70" y="360" width="760" height="570" fill="none" stroke="#8E2430" stroke-width="4"/>
+  <rect x="70" y="956" width="760" height="570" fill="none" stroke="#8E2430" stroke-width="4"/>
+  <rect x="70" y="1552" width="760" height="570" fill="none" stroke="#8E2430" stroke-width="4"/>
+</svg>

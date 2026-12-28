@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 2380" width="900" height="2380">
+  <!--
+    TEMPLATE POLOSAN PHOTOSTRIP 3 VERTIKAL (900 x 2380 px)
+    Koordinat 3 lubang foto (rasio 4:3, sama persis dengan movie-ticket-3strip):
+      Slot 1: x=70, y=360,  width=760, height=570
+      Slot 2: x=70, y=956,  width=760, height=570
+      Slot 3: x=70, y=1552, width=760, height=570
+    Silakan ganti warna background, tambah stiker/teks di layer-header atau layer-footer!
+  -->
+  <defs>
+    <mask id="photoCutouts">
+      <rect x="0" y="0" width="900" height="2380" fill="white"/>
+      <rect x="70" y="360" width="760" height="570" rx="0" fill="black"/>
+      <rect x="70" y="956" width="760" height="570" rx="0" fill="black"/>
+      <rect x="70" y="1552" width="760" height="570" rx="0" fill="black"/>
+    </mask>
+  </defs>
+
+  <!-- Layer 1: Background utama (otomatis berlubang transparan di 3 slot foto) -->
+  <g id="layer-background" mask="url(#photoCutouts)">
+    <rect x="0" y="0" width="900" height="2380" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Layer 2: Garis bingkai tipis di tepi 3 slot foto (opsional, bisa diubah warna/tebal atau dihapus) -->
+  <g id="layer-borders" fill="none" stroke="#CBD5E1" stroke-width="4">
+    <rect x="70" y="360" width="760" height="570"/>
+    <rect x="70" y="956" width="760" height="570"/>
+    <rect x="70" y="1552" width="760" height="570"/>
+  </g>
+
+  <!-- Layer 3: Area Header (y: 0 s/d 360) — silakan tambahkan judul/logo di sini -->
+  <g id="layer-header"></g>
+
+  <!-- Layer 4: Area Footer (y: 2122 s/d 2380) — silakan tambahkan teks/watermark di sini -->
+  <g id="layer-footer"></g>
+</svg>

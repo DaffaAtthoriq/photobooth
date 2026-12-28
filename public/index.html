@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Picute Studio — Photostrip Booth</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <!-- Intro Loading Splash -->
+  <div id="introSplash" class="intro-splash" role="status" aria-label="Memuat Picute Studio">
+    <div class="intro-splash-inner">
+      <img src="/logo/picute.png" alt="Picute Studio" class="intro-logo" />
+      <p class="intro-credit">oleh berdapa</p>
+      <div class="intro-bar" aria-hidden="true">
+        <div class="intro-bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand" aria-label="Picute Studio">
+        <img src="/logo/picute_panjang.png" alt="Picute Studio" class="brand-logo" />
+      </a>
+      <div class="topbar-actions">
+        <a href="/admin" class="btn btn-outline btn-sm">Login</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="booth-grid">
+      <!-- Left Column: Camera + Strip Picker -->
+      <div class="booth-left">
+        <section class="camera-card">
+          <div class="camera-header">
+            <div class="camera-status">
+              <span id="recDot" class="rec-dot"></span>
+              <span id="cameraStatusText">Siap foto — pilih strip &amp; mulai!</span>
+            </div>
+            <div class="camera-tools">
+              <select id="cameraSelect" class="tool-select hidden" aria-label="Pilih kamera" title="Pilih kamera"></select>
+              <button type="button" id="btnSwitchCam" class="tool-chip" title="Ganti kamera berikutnya">
+                Ganti Kamera
+              </button>
+              <button type="button" id="btnTimer" class="tool-chip" title="Ubah hitungan mundur">
+                Timer <span id="timerLabel">3s</span>
+              </button>
+              <button type="button" id="btnMirror" class="tool-chip active" title="Balik kamera (Mirror)">
+                Mirror
+              </button>
+              <button type="button" id="btnUploadPhoto" class="tool-chip" title="Upload foto dari galeri">
+                Galeri
+              </button>
+            </div>
+          </div>
+
+          <div class="viewfinder-wrap" id="viewfinderWrap">
+            <video id="video" class="viewfinder-video mirrored" autoplay playsinline muted></video>
+            <div class="vf-corners"></div>
+
+            <div id="cameraPlaceholder" class="camera-placeholder">
+              <p id="cameraPlaceholderText">Klik Mulai Foto untuk mengaktifkan kamera, atau pilih foto langsung dari galeri perangkatmu.</p>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                <button type="button" id="btnStartCamera" class="btn btn-burgundy btn-sm">Mulai Foto</button>
+                <button type="button" id="btnUploadFallback" class="btn btn-outline btn-sm">Upload Foto</button>
+              </div>
+            </div>
+
+            <div id="countdownOverlay" class="countdown-overlay" aria-live="assertive">
+              <div id="countdownNum" class="countdown-num">3</div>
+              <div id="countdownSub" class="countdown-sub">Pose 1 dari 3</div>
+            </div>
+
+            <div id="flashOverlay" class="flash-overlay"></div>
+          </div>
+
+          <div class="shutter-bar">
+            <div class="shutter-main">
+              <button type="button" id="btnShootAll" class="btn btn-burgundy btn-lg">
+                Mulai Foto (3 Pose)
+              </button>
+              <button type="button" id="btnShootOne" class="btn btn-outline">
+                Jepret Slot 1
+              </button>
+            </div>
+            <button type="button" id="btnReset" class="tool-chip" title="Hapus semua foto & ulang">
+              Ulang Semua
+            </button>
+          </div>
+
+          <div class="filter-row" id="filterRow">
+            <span class="filter-label">Filter</span>
+            <button type="button" class="tool-chip active" data-filter="none">Original</button>
+            <button type="button" class="tool-chip" data-filter="warm">Warm Cream</button>
+            <button type="button" class="tool-chip" data-filter="vintage">Vintage Film</button>
+            <button type="button" class="tool-chip" data-filter="bw">B&amp;W Classic</button>
+            <button type="button" class="tool-chip" data-filter="rosy">Rosy Soft</button>
+          </div>
+
+          <input type="file" id="photoFileInput" accept="image/*" class="hidden" />
+        </section>
+
+        <!-- Strip Selector Card -->
+        <section class="card">
+          <h2 class="card-title">
+            <span>Pilih Desain Strip</span>
+            <span id="stripCountBadge" style="font-family:var(--font-sans); font-size:12px; font-weight:700; color:var(--text-muted);"></span>
+          </h2>
+          <div id="categoryPills" class="cat-pills"></div>
+          <div id="stripGrid" class="strip-grid">
+            <div class="empty-state">Memuat daftar strip...</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Live Photostrip Preview & Export -->
+      <aside class="preview-panel">
+        <section class="card">
+          <h2 class="card-title">
+            <span id="activeStripTitle">Preview Photostrip</span>
+            <span id="activeStripLayout" style="font-family:var(--font-sans); font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:999px; background:var(--cream); color:var(--burgundy);">3 Foto</span>
+          </h2>
+
+          <div class="strip-stage">
+            <canvas id="stripCanvas" class="strip-canvas" width="900" height="2380"></canvas>
+          </div>
+
+          <div style="margin-top:12px;">
+            <div style="font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">
+              Klik slot untuk ulang foto atau ganti dari galeri:
+            </div>
+            <div id="slotControls" class="slot-controls"></div>
+          </div>
+
+          <div class="export-actions" style="margin-top:14px;">
+            <button type="button" id="btnDownloadJpeg" class="btn btn-burgundy" disabled>
+              Download JPEG
+            </button>
+            <button type="button" id="btnDownloadPdf" class="btn btn-navy" disabled>
+              Download PDF
+            </button>
+          </div>
+          <a href="/cetak" class="btn btn-outline btn-print-strip">
+            Cetak Strip Fisik
+          </a>
+          <p id="exportHint" class="export-hint" style="margin-top:8px;">
+            Ambil foto terlebih dahulu untuk mengunduh hasil photostrip.
+          </p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script type="module" src="/static/js/booth.js"></script>
+</body>
+</html>

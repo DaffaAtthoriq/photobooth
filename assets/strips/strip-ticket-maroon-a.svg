@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 2380" width="900" height="2380">
+  <defs>
+    <mask id="cutoutsA">
+      <rect x="0" y="0" width="900" height="2380" fill="white"/>
+      <rect x="80" y="344" width="740" height="555" fill="black"/>
+      <rect x="80" y="927" width="740" height="555" fill="black"/>
+      <rect x="80" y="1510" width="740" height="555" fill="black"/>
+    </mask>
+  </defs>
+  <g mask="url(#cutoutsA)">
+    <!-- Rich maroon outer frame -->
+    <rect x="0" y="0" width="900" height="2380" fill="#4A0E12"/>
+    <!-- Rounded white ticket card (leaves clean top & bottom maroon bars) -->
+    <rect x="40" y="64" width="820" height="2252" rx="34" fill="#FFFFFF"/>
+    <!-- Semicircular ticket tear notches on left & right -->
+    <circle cx="40" cy="306" r="32" fill="#4A0E12"/>
+    <circle cx="860" cy="306" r="32" fill="#4A0E12"/>
+    <circle cx="40" cy="2096" r="32" fill="#4A0E12"/>
+    <circle cx="860" cy="2096" r="32" fill="#4A0E12"/>
+    <!-- Bottom center semi-notch -->
+    <circle cx="450" cy="2316" r="36" fill="#4A0E12"/>
+    <!-- Dashed tear lines -->
+    <line x1="88" y1="306" x2="812" y2="306" stroke="#4A0E12" stroke-width="6.5" stroke-dasharray="22 14" stroke-linecap="round"/>
+    <line x1="88" y1="2096" x2="812" y2="2096" stroke="#4A0E12" stroke-width="6.5" stroke-dasharray="22 14" stroke-linecap="round"/>
+    <!-- Top Barcode -->
+    <rect x="78.0" y="102" width="4" height="156" fill="#111111"/>
+    <rect x="89.0" y="102" width="6" height="156" fill="#111111"/>
+    <rect x="100.0" y="102" width="16" height="156" fill="#111111"/>
+    <rect x="126.0" y="102" width="16" height="156" fill="#111111"/>
+    <rect x="156.0" y="102" width="6" height="156" fill="#111111"/>
+    <rect x="176.0" y="102" width="12" height="156" fill="#111111"/>
+    <rect x="193.0" y="102" width="8" height="156" fill="#111111"/>
+    <rect x="206.0" y="102" width="16" height="156" fill="#111111"/>
+    <rect x="227.0" y="102" width="12" height="156" fill="#111111"/>
+    <rect x="246.0" y="102" width="12" height="156" fill="#111111"/>
+    <rect x="268.0" y="102" width="4" height="156" fill="#111111"/>
+    <rect x="286.0" y="102" width="8" height="156" fill="#111111"/>
+    <rect x="299.0" y="102" width="6" height="156" fill="#111111"/>
+    <rect x="312.0" y="102" width="8" height="156" fill="#111111"/>
+    <rect x="327.0" y="102" width="6" height="156" fill="#111111"/>
+    <rect x="340.0" y="102" width="16" height="156" fill="#111111"/>
+    <rect x="366.0" y="102" width="4" height="156" fill="#111111"/>
+    <rect x="377.0" y="102" width="16" height="156" fill="#111111"/>
+    <rect x="403.0" y="102" width="16" height="156" fill="#111111"/>
+    <rect x="426.0" y="102" width="4" height="156" fill="#111111"/>
+    <rect x="440.0" y="102" width="8" height="156" fill="#111111"/>
+    <rect x="455.0" y="102" width="8" height="156" fill="#111111"/>
+    <rect x="468.0" y="102" width="12" height="156" fill="#111111"/>
+    <rect x="487.0" y="102" width="8" height="156" fill="#111111"/>
+    <rect x="502.0" y="102" width="4" height="156" fill="#111111"/>
+    <rect x="513.0" y="102" width="12" height="156" fill="#111111"/>
+    <rect x="530.0" y="102" width="6" height="156" fill="#111111"/>
+    <rect x="550.0" y="102" width="4" height="156" fill="#111111"/>
+    <rect x="564.0" y="102" width="16" height="156" fill="#111111"/>
+    <rect x="587.0" y="102" width="6" height="156" fill="#111111"/>
+    <rect x="598.0" y="102" width="12" height="156" fill="#111111"/>
+    <rect x="615.0" y="102" width="4" height="156" fill="#111111"/>
+    <rect x="629.0" y="102" width="6" height="156" fill="#111111"/>
+    <rect x="642.0" y="102" width="8" height="156" fill="#111111"/>
+    <rect x="657.0" y="102" width="4" height="156" fill="#111111"/>
+    <rect x="666.0" y="102" width="8" height="156" fill="#111111"/>
+    <rect x="679.0" y="102" width="4" height="156" fill="#111111"/>
+    <rect x="693.0" y="102" width="6" height="156" fill="#111111"/>
+    <rect x="706.0" y="102" width="12" height="156" fill="#111111"/>
+    <rect x="723.0" y="102" width="12" height="156" fill="#111111"/>
+    <rect x="742.0" y="102" width="16" height="156" fill="#111111"/>
+    <rect x="765.0" y="102" width="16" height="156" fill="#111111"/>
+    <rect x="786.0" y="102" width="4" height="156" fill="#111111"/>
+    <rect x="804.0" y="102" width="6" height="156" fill="#111111"/>
+    <rect x="815.0" y="102" width="7" height="156" fill="#111111"/>
+    <!-- Bottom "Special Day" brush lettering + cute retro camera -->
+    <g transform="translate(64,2142) rotate(11) scale(1.02)">
+      <!-- Tiny floating pink hearts -->
+      <path d="M88 -12 C84 -22, 70 -20, 70 -9 C70 2, 88 12, 88 12 C88 12, 106 2, 106 -9 C106 -20, 92 -22, 88 -12 Z" fill="#F06292"/>
+      <path d="M126 6 C124 0, 116 1, 116 7 C116 13, 126 19, 126 19 C126 19, 136 13, 136 7 C136 1, 128 0, 126 6 Z" fill="#F48FB1"/>
+      <circle cx="56" cy="2" r="4" fill="#F48FB1"/>
+      <circle cx="146" cy="18" r="3" fill="#F06292"/>
+      <!-- Camera body -->
+      <rect x="28" y="18" width="40" height="14" rx="5" fill="#4A0E12"/>
+      <rect x="92" y="22" width="24" height="10" rx="4" fill="#4A0E12"/>
+      <rect x="8" y="28" width="166" height="108" rx="16" fill="#4A0E12"/>
+      <!-- Subtle top panel accent -->
+      <rect x="18" y="42" width="146" height="10" rx="4" fill="#6D1B22"/>
+      <!-- Flash window -->
+      <rect x="26" y="40" width="24" height="14" rx="4" fill="#FFFFFF"/>
+      <!-- Lens rings -->
+      <circle cx="96" cy="84" r="38" fill="#FFFFFF"/>
+      <circle cx="96" cy="84" r="31" fill="#4A0E12"/>
+      <circle cx="96" cy="84" r="23" fill="#FFFFFF"/>
+      <circle cx="96" cy="84" r="18" fill="#32090C"/>
+      <circle cx="88" cy="76" r="5" fill="#FFFFFF" opacity="0.9"/>
+      <circle cx="103" cy="91" r="2.5" fill="#FFFFFF" opacity="0.65"/>
+      <!-- Small indicator dot -->
+      <circle cx="152" cy="48" r="5" fill="#F48FB1"/>
+    </g>
+    <text x="530" y="2208" text-anchor="middle"
+          font-family="'Brush Script MT', 'SignPainter', cursive" font-size="112"
+          fill="#4A0E12">Special</text>
+    <text x="646" y="2284" text-anchor="middle"
+          font-family="'Brush Script MT', 'SignPainter', cursive" font-size="108"
+          fill="#4A0E12">Day</text>
+  </g>
+</svg>
