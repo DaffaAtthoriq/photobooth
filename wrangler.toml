@@ -12,3 +12,6 @@ migrations_dir = "migrations"
 [[kv_namespaces]]
 binding = "STRIP_IMAGES"
 id = "a90dff4d44954a52b22ea426bc6fb14d"
+
+[vars]
+SKIP_DEPENDENCY_INSTALL = "1"
